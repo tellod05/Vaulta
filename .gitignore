@@ -1,0 +1,26 @@
+# Local secrets (never commit)
+backend/.env
+frontend/my-react-app/.env
+*.pem
+
+# Python
+backend/.venv/
+backend/**/__pycache__/
+*.py[cod]
+.pytest_cache/
+backend/.pytest_cache/
+
+# Local app state & embeddings (regenerated locally)
+backend/app.db
+backend/chroma/
+
+# Node / React build
+frontend/my-react-app/node_modules/
+frontend/my-react-app/build/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

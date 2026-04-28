@@ -1,0 +1,3 @@
+Employees must use strong passwords and update them every 90 days.
+Sharing passwords is strictly prohibited.
+Sensitive company data must not be uploaded to public AI tools.

@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+SQLAlchemy
+passlib
+python-jose[cryptography]
+pydantic-settings
+email-validator
+python-multipart
+aiofiles
+httpx
+chromadb
+pypdf
+google-auth
+google-auth-oauthlib
+google-api-python-client
