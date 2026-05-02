@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     # Defaults to whatever is already installed on many Ollama setups.
     OLLAMA_CHAT_MODEL: str = "llama3.2:3b"
     OLLAMA_EMBED_MODEL: str = "nomic-embed-text"
+    OLLAMA_EMBED_BATCH_SIZE: int = 16
 
     CHROMA_PATH: str = "./chroma"
     DOCS_PATH: str = "./data/docs"

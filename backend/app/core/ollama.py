@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 import httpx
@@ -24,30 +25,42 @@ class OllamaClient:
         if not texts:
             return []
         selected_model = model or settings.OLLAMA_EMBED_MODEL
+        batch_size = max(1, int(settings.OLLAMA_EMBED_BATCH_SIZE))
         timeout = httpx.Timeout(connect=10.0, read=300.0, write=30.0, pool=30.0)
         async with httpx.AsyncClient(timeout=timeout) as client:
-            # Newer Ollama supports batched embeddings via /api/embed. Fall back for older installs.
-            batched = {
-                "model": selected_model,
-                "input": texts,
-                "keep_alive": "10m",
-            }
-            r = await client.post(f"{self.base_url}/api/embed", json=batched)
-            if r.status_code != 404:
-                r.raise_for_status()
-                data = r.json()
-                embeddings = data.get("embeddings")
-                if isinstance(embeddings, list) and len(embeddings) == len(texts):
-                    return embeddings
-
             out: list[list[float]] = []
-            for text in texts:
-                r = await client.post(
-                    f"{self.base_url}/api/embeddings",
-                    json={"model": selected_model, "prompt": text, "keep_alive": "10m"},
+            supports_batched_endpoint: bool | None = None
+            for i in range(0, len(texts), batch_size):
+                batch = texts[i : i + batch_size]
+                if supports_batched_endpoint is not False:
+                    # Newer Ollama supports batch embeddings via /api/embed.
+                    r = await client.post(
+                        f"{self.base_url}/api/embed",
+                        json={"model": selected_model, "input": batch, "keep_alive": "10m"},
+                    )
+                    if r.status_code == 404:
+                        supports_batched_endpoint = False
+                    else:
+                        supports_batched_endpoint = True
+                        r.raise_for_status()
+                        data = r.json()
+                        embeddings = data.get("embeddings")
+                        if isinstance(embeddings, list) and len(embeddings) == len(batch):
+                            out.extend(embeddings)
+                            continue
+                        
+                results = await asyncio.gather(
+                    *[
+                        client.post(
+                            f"{self.base_url}/api/embeddings",
+                            json={"model": selected_model, "prompt": text, "keep_alive": "10m"},
+                        )
+                        for text in batch
+                    ]
                 )
-                r.raise_for_status()
-                out.append(r.json()["embedding"])
+                for resp in results:
+                    resp.raise_for_status()
+                    out.append(resp.json()["embedding"])
             return out
 
     async def chat(
